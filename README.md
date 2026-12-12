@@ -1,77 +1,65 @@
 # ketok
 
-Content discovery tool kecil-kecilan, ditulis pakai Rust. Tugasnya satu: ngetok path-path yang mungkin tersembunyi di sebuah website (`/admin`, `/.env`, `/backup`, dan kawan kawan), lalu melaporkan mana yang benar-benar ada.
+Toolkit recon, content discovery, & automasi security audit web lintas platform (**Linux** & **Windows**), ditulis pakai Rust (`tokio` + `reqwest` dengan `rustls-tls` tanpa dependensi OpenSSL sistem).
 
-Dibuat buat belajar bug bounty dan async Rust (tokio). Bukan pengganti gobuster atau ffuf, tapi cukup buat paham cara kerja di baliknya.
+> Gunakan hanya untuk lab lokal (bWAPP, OWASP Juice Shop), website sendiri, atau program bug bounty yang memang memberi izin.
 
+## Fitur Utama (`v0.8.1`)
 
-## Fitur
+- **Automasi Penuh 1 Perintah (`--auto <URL_OR_CONFIG.json>` / Menu `[12]`)**:
+  - **Scope Guard:** memastikan seluruh subdomain, path ekstraksi, dan endpoint tetap berada di dalam domain izin (`--scope`).
+  - **6 Tahap Otomatis:** Subdomain & Live Host (`--subs`) → Content Discovery → Security Posture Audit (`--audit`) → JS Unminify & Analysis (`--js`) → Stage-2 Discovery & Parameter Discovery (`--params`) → Baseline Diff & Consolidated Report (`report.md` + `report.json` dengan klasifikasi `HIGH`/`MEDIUM`/`LOW`/`INFO` & rekomendasi perbaikan).
+- **Mode Interaktif Looping (`ketok` / `ketok -i`)**: menu `[0-12]` berulang yang menyimpan target, auth cookie/header, proxy, rate limit, dan folder output selama sesi.
+- **Proxy Integration & Local Traffic Recorder**:
+  - `--proxy http://127.0.0.1:8080`: rute request ke Burp Suite / OWASP ZAP / mitmproxy.
+  - `--proxy-listen 127.0.0.1:8888 --upstream <URL>`: recorder traffic HTTP lokal.
+- **Discovery & Audit Lengkap**:
+  - Deteksi wildcard statis & dinamis, auto-calibrate noise, profil wordlist (`default,nextjs,api,php,all`), parameter discovery (`--params` dengan kalibrasi *URL-echo*), JS unminifier (`--js`), subdomain prober (`--subs`), audit header/cookie/CORS/cache/mixed-content/HTTP `OPTIONS`/`TRACE`/directory listing/passive JWT, serta `--diff`.
 
-- Async penuh pakai tokio, ratusan request bersamaan tanpa thread OS sebanyak itu
-- Wordlist bawaan sekitar 200 path umum, ditanam langsung di binary
-- Bisa pakai wordlist sendiri, misalnya dari SecLists
-- Mode rekursif (`-r`, `--depth`): folder yang ketemu diketok lagi isinya, gaya BFS, dengan batas kedalaman dan batas pengaman 500 folder
-- Deteksi wildcard / soft-404 otomatis per folder: path ngasal dites duluan, hasil yang balasannya sama persis disaring
-- Filter status code, ekstensi tambahan, timeout, User-Agent custom
-- Hasil bersih di stdout, progres di stderr, jadi enak di-pipe ke file atau tool lain
+## Instalasi
 
-## Build
+### Linux (Ubuntu / Debian / Kali / Arch)
+**Opsi 1 — Install langsung lewat Cargo (paling cepat):**
+```bash
+# Jika Rust belum terpasang:
+# curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+
+cargo install --git https://github.com/dapaaa07/ketok --locked
+```
+
+**Opsi 2 — Clone & jalankan `install.sh`:**
+```bash
+git clone https://github.com/dapaaa07/ketok.git
+cd ketok
+chmod +x install.sh
+./install.sh
+```
+
+**Opsi 3 — Download binary siap pakai (Linux static musl):**
+Unduh `ketok-linux-x86_64` dari halaman **GitHub Releases**, lalu:
+```bash
+chmod +x ketok-linux-x86_64
+sudo mv ketok-linux-x86_64 /usr/local/bin/ketok
+```
+
+### Windows
+```powershell
+cargo install --git https://github.com/dapaaa07/ketok --locked
+```
+Atau clone repo lalu jalankan `cargo install --path . --locked`.
+
+## Contoh Pemakaian
 
 ```bash
-cargo build --release
-# binary ada di target/release/ketok
+# Mode interaktif (menu 0-12)
+ketok
+
+# Automasi penuh ke website sendiri (output rapi di ketok-reports/<host>/report.md)
+ketok --auto https://store.dafung.web.id --rate 20
+
+# Automasi dengan file konfigurasi JSON
+ketok --auto target.json
+
+# Scan dengan output diarahkan ke Burp Suite
+ketok https://store.dafung.web.id -p all -r --rate 20 --proxy http://127.0.0.1:8080 -k -o hasil.json
 ```
-
-## Pakai
-
-```bash
-# paling simpel, pakai wordlist bawaan
-ketok http://localhost:8000
-
-# wordlist sendiri + ekstensi + 100 request bersamaan
-ketok http://localhost:8000 -w wordlist.txt -x php,html,bak -t 100
-
-# cuma tampilkan 200 dan 403, simpan hasil ke file
-ketok http://localhost:8000 -s 200,403 -o hasil.txt
-
-# target lab dengan sertifikat self-signed
-ketok https://localhost:8443 -k
-
-# mode rekursif: folder yang ketemu diketok lagi, maksimal 3 tingkat
-ketok http://localhost:8000 -r --depth 3
-```
-
-Contoh output:
-
-```
-target   : http://localhost:8000
-path     : 214 kandidat, 50 bersamaan
-status   : 200,204,301,302,307,401,403
-
-[200] /.env (128 bytes)
-[301] /admin (0 bytes) -> /admin/
-[200] /robots.txt (64 bytes)
-selesai: 214 path dites, 3 ketemu, 0 error, 0.31 detik (690 req/detik)
-```
-
-## Opsi
-
-| Flag | Arti | Default |
-|---|---|---|
-| `-w, --wordlist` | File wordlist | bawaan |
-| `-t, --threads` | Request bersamaan | 50 |
-| `-x, --extensions` | Ekstensi tambahan, pisah koma | tidak ada |
-| `-s, --status` | Status code yang ditampilkan | 200,204,301,302,307,401,403 |
-| `--timeout` | Timeout per request (ms) | 5000 |
-| `-o, --output` | Simpan hasil ke file | tidak ada |
-| `--user-agent` | User-Agent custom | ketok/versi |
-| `-k, --insecure` | Abaikan error sertifikat TLS | mati |
-| `-r, --recursive` | Folder yang ketemu diketok lagi isinya | mati |
-| `--depth` | Kedalaman maksimum rekursi (1 = cuma root) | 2 kalau `-r` |
-
-## Ide pengembangan
-
-- Fuzzing parameter dan virtual host, gaya ffuf
-- Filter berdasarkan ukuran respons, bukan cuma status
-- Header custom, misalnya `Authorization` buat area yang sudah login
-- Rate limit per detik, biar sopan ke server target

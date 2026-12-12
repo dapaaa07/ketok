@@ -1,6 +1,6 @@
 [package]
 name = "ketok"
-version = "0.2.0"
+version = "0.8.1"
 edition = "2021"
 description = "Ketok pintu path tersembunyi di website (content discovery), buat belajar bug bounty"
 
