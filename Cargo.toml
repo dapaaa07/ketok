@@ -1,0 +1,14 @@
+[package]
+name = "ketok"
+version = "0.1.0"
+edition = "2021"
+description = "Ketok pintu path tersembunyi di website (content discovery), buat belajar bug bounty"
+
+[dependencies]
+tokio = { version = "1", features = ["full"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+clap = { version = "4", features = ["derive"] }
+
+[profile.release]
+opt-level = 3
+strip = true
