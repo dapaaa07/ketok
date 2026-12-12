@@ -4,7 +4,6 @@ Content discovery tool kecil-kecilan, ditulis pakai Rust. Tugasnya satu: ngetok 
 
 Dibuat buat belajar bug bounty dan async Rust (tokio). Bukan pengganti gobuster atau ffuf, tapi cukup buat paham cara kerja di baliknya.
 
-> **Aturan main:** pakai cuma buat target yang lu punya izinnya. Lab lokal (bWAPP, DVWA), website sendiri, atau program bug bounty resmi yang scope-nya jelas. Ngetok website orang tanpa izin itu bukan bug bounty, itu cari masalah.
 
 ## Fitur
 
