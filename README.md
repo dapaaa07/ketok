@@ -10,7 +10,8 @@ Dibuat buat belajar bug bounty dan async Rust (tokio). Bukan pengganti gobuster 
 - Async penuh pakai tokio, ratusan request bersamaan tanpa thread OS sebanyak itu
 - Wordlist bawaan sekitar 200 path umum, ditanam langsung di binary
 - Bisa pakai wordlist sendiri, misalnya dari SecLists
-- Deteksi wildcard / soft-404 otomatis: path ngasal dites duluan, hasil yang balasannya sama persis disaring
+- Mode rekursif (`-r`, `--depth`): folder yang ketemu diketok lagi isinya, gaya BFS, dengan batas kedalaman dan batas pengaman 500 folder
+- Deteksi wildcard / soft-404 otomatis per folder: path ngasal dites duluan, hasil yang balasannya sama persis disaring
 - Filter status code, ekstensi tambahan, timeout, User-Agent custom
 - Hasil bersih di stdout, progres di stderr, jadi enak di-pipe ke file atau tool lain
 
@@ -35,6 +36,9 @@ ketok http://localhost:8000 -s 200,403 -o hasil.txt
 
 # target lab dengan sertifikat self-signed
 ketok https://localhost:8443 -k
+
+# mode rekursif: folder yang ketemu diketok lagi, maksimal 3 tingkat
+ketok http://localhost:8000 -r --depth 3
 ```
 
 Contoh output:
@@ -62,10 +66,11 @@ selesai: 214 path dites, 3 ketemu, 0 error, 0.31 detik (690 req/detik)
 | `-o, --output` | Simpan hasil ke file | tidak ada |
 | `--user-agent` | User-Agent custom | ketok/versi |
 | `-k, --insecure` | Abaikan error sertifikat TLS | mati |
+| `-r, --recursive` | Folder yang ketemu diketok lagi isinya | mati |
+| `--depth` | Kedalaman maksimum rekursi (1 = cuma root) | 2 kalau `-r` |
 
 ## Ide pengembangan
 
-- Mode rekursif: folder yang ketemu langsung diketok lagi isinya
 - Fuzzing parameter dan virtual host, gaya ffuf
 - Filter berdasarkan ukuran respons, bukan cuma status
 - Header custom, misalnya `Authorization` buat area yang sudah login
